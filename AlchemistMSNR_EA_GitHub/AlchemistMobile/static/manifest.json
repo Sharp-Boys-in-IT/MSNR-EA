@@ -1,0 +1,9 @@
+{
+  "name": "Alchemist MSNR Companion",
+  "short_name": "Alchemist",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050907",
+  "theme_color": "#09110e",
+  "icons": []
+}

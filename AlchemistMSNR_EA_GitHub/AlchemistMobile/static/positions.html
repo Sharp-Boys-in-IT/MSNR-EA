@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MT5 Live Positions · Alchemist</title>
+  <style>
+    :root {
+      --bg: #e8f0ef; --card: #f7fbfa; --border: #9eb9b4;
+      --text: #10201f; --muted: #55706c; --pill-bg: #d5e7e3; --accent: #087f70;
+    }
+    body.dark {
+      --bg: #050907; --card: #09110e; --border: #1b5140;
+      --text: #d8ffe9; --muted: #70a18f; --pill-bg: #0d251c; --accent: #31f5a1;
+    }
+    * { box-sizing: border-box; font-family: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, monospace; }
+    body {
+      margin: 0; background-color: var(--bg); color: var(--text); padding: 14px; max-width: 560px; margin-inline: auto;
+      background-image: linear-gradient(rgba(49,245,161,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(49,245,161,0.055) 1px, transparent 1px), url("/static/terminal-art.svg");
+      background-size: 24px 24px, 24px 24px, 380px auto;
+      background-position: 0 0, 0 0, right -38px top 14%;
+      background-repeat: repeat, repeat, no-repeat;
+      background-attachment: fixed;
+    }
+    .card {
+      background: linear-gradient(135deg, rgba(49,245,161,0.08), transparent 38%), var(--card);
+      border: 1px solid var(--border); border-radius: 5px; padding: 14px; margin-bottom: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.10);
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand-title { font-weight: 800; font-size: 16px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .tool-btn { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .mt5-summary { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; }
+    .mt5-row { display: flex; justify-content: space-between; align-items: center; }
+    .mt5-row span:first-child { color: var(--muted); }
+    .mt5-row span:last-child { font-weight: 700; }
+    .position-list { display: grid; gap: 8px; margin-top: 10px; }
+    .position-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .position-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .position-symbol { font-size: 13px; font-weight: 700; }
+    .position-origin { padding: 2px 6px; border-radius: 999px; background: var(--pill-bg); color: var(--muted); font-size: 9px; font-weight: 700; }
+    .position-origin-button { border: 1px solid var(--border); font: inherit; font-size: 9px; cursor: pointer; }
+    .position-origin-button:hover, .position-origin-button:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+    .position-detail { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .position-profit { font-weight: 800; text-align: right; }
+    .position-info-dialog {
+      width: min(440px, calc(100vw - 28px)); max-height: min(80vh, 620px);
+      padding: 0; overflow: auto; border: 1px solid var(--accent); border-radius: 5px;
+      background: var(--card); color: var(--text); box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+    }
+    .position-info-dialog::backdrop { background: rgba(0,8,6,0.72); backdrop-filter: blur(3px); }
+    .position-info-content { padding: 18px; }
+    .position-info-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .position-info-kicker { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+    .position-info-heading h2 { margin: 7px 0 12px; font-size: 18px; }
+    .position-info-description { font-size: 13px; line-height: 1.6; }
+    .position-info-note { margin: 12px 0 16px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .position-info-close { flex: 0 0 auto; padding: 4px 8px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--text); font-size: 16px; cursor: pointer; }
+    .position-info-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .position-info-ok { width: 100%; padding: 9px; border: 1px solid var(--accent); border-radius: 3px; background: var(--pill-bg); color: var(--accent); font-weight: 800; cursor: pointer; }
+    @media (max-width: 420px) {
+      body { background-size: 24px 24px, 24px 24px, 260px auto; background-position: 0 0, 0 0, right -56px top 100px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top-bar">
+      <div>
+        <div id="topFloat" class="brand-title">0.00 USD</div>
+        <div id="acctMeta" class="brand-sub">Waiting for MT5...</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="tool-btn" onclick="toggleTheme()">☀/🌙</button>
+        <a class="tool-btn" href="/">← Controller</a>
+      </div>
+    </div>
+    <div class="mt5-summary">
+      <div class="mt5-row"><span>Balance:</span><span id="sBal">0.00</span></div>
+      <div class="mt5-row"><span>Equity:</span><span id="sEq">0.00</span></div>
+      <div class="mt5-row"><span>Margin:</span><span id="sMargin">0.00</span></div>
+      <div class="mt5-row"><span>Free margin:</span><span id="sFree">0.00</span></div>
+      <div class="mt5-row"><span>Margin level (%):</span><span id="sLevel">0.00</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="top-bar">
+      <div class="brand-title" style="font-size:13px;">Positions</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="posCount" class="brand-sub">0 positions</span>
+        <button class="tool-btn" style="color:#ef4444;border-color:#ef4444;" onclick="closeAll()">Close All</button>
+      </div>
+    </div>
+    <div id="posList" class="position-list"><div class="brand-sub">Loading...</div></div>
+  </div>
+
+  <dialog id="positionInfoDialog" class="position-info-dialog" aria-labelledby="positionInfoTitle">
+    <div class="position-info-content">
+      <div class="position-info-heading">
+        <div>
+          <div class="position-info-kicker">TRADE ORIGIN</div>
+          <h2 id="positionInfoTitle">Position strategy</h2>
+        </div>
+        <button class="position-info-close" type="button" aria-label="Close strategy information" data-close-position-info>×</button>
+      </div>
+      <div id="positionInfoDescription" class="position-info-description"></div>
+      <p id="positionInfoNote" class="position-info-note"></p>
+      <button class="position-info-ok" type="button" data-close-position-info>GOT IT</button>
+    </div>
+  </dialog>
+
+  <script src="/static/positions.js"></script>
+  <script>
+    const savedTheme = localStorage.getItem("alchemist_theme");
+    if (savedTheme === "dark" || !savedTheme) document.body.classList.add("dark");
+    const pin = localStorage.getItem("alchemist_pin") || "1234";
+
+    function toggleTheme() {
+      document.body.classList.toggle("dark");
+      localStorage.setItem("alchemist_theme", document.body.classList.contains("dark") ? "dark" : "light");
+    }
+
+    async function closeTicket(pos) {
+      if (!confirm(`Close ${pos.symbol} ${pos.side} ${Number(pos.volume).toFixed(2)} (#${pos.ticket})?`)) return;
+      await fetch("/api/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin, command: `CLOSE_TICKET:${pos.ticket}` })
+      });
+      setTimeout(poll, 500);
+    }
+
+    async function closeAll() {
+      if (!confirm("Close ALL open Alchemist EA & Speed Scalp positions on this symbol?")) return;
+      await fetch("/api/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin, command: "CLOSE_ALL" })
+      });
+      setTimeout(poll, 500);
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch(`/api/state?pin=${encodeURIComponent(pin)}`, { cache: "no-store" });
+        if (res.status === 401) throw new Error("Bridge PIN rejected.");
+        if (!res.ok) throw new Error(`State request failed (${res.status}).`);
+        const d = await res.json();
+        const cur = d.currency || "USD";
+        const totalFloat = (d.positions || []).reduce((acc, p) => acc + Number(p.profit || 0), 0);
+        const topEl = document.getElementById("topFloat");
+        topEl.textContent = `${totalFloat.toFixed(2)} ${cur}`;
+        topEl.style.color = totalFloat >= 0 ? "#2f81f7" : "#ef4444";
+
+        document.getElementById("acctMeta").textContent = `${d.account_type} · ${d.account_mode} · #${d.account_id} (${d.account_server || "---"}) · ${d.broker_name}`;
+        document.getElementById("sBal").textContent = Number(d.balance).toFixed(2);
+        document.getElementById("sEq").textContent = Number(d.equity).toFixed(2);
+        document.getElementById("sMargin").textContent = Number(d.margin).toFixed(2);
+        document.getElementById("sFree").textContent = Number(d.free_margin).toFixed(2);
+        document.getElementById("sLevel").textContent = Number(d.margin_level).toFixed(2);
+
+        window.AlchemistPositions.render(
+          document.getElementById("posList"),
+          document.getElementById("posCount"),
+          d.positions || [],
+          closeTicket
+        );
+      } catch (e) {
+        document.getElementById("acctMeta").textContent = `Sync unavailable: ${e.message}`;
+        const unavailable = document.createElement("div");
+        unavailable.className = "brand-sub";
+        unavailable.textContent = "Live positions could not be refreshed. Retrying automatically...";
+        document.getElementById("posList").replaceChildren(unavailable);
+      }
+    }
+
+    poll();
+    setInterval(poll, 2000);
+  </script>
+</body>
+</html>

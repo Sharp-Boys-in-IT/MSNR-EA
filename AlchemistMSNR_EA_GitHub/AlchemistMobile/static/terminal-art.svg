@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1200" viewBox="0 0 960 1200" fill="none">
+  <defs>
+    <radialGradient id="aura" cx="0" cy="0" r="1" gradientTransform="matrix(0 510 -420 0 500 570)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#36F3D0" stop-opacity=".24"/>
+      <stop offset=".48" stop-color="#168FC0" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#06100D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="260" x2="700" y1="300" y2="840" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8BFFE6" stop-opacity=".84"/>
+      <stop offset=".48" stop-color="#42B9FF" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#526CFF" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="facetA" x1="300" x2="490" y1="360" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#40F0CE" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#073A4A" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="facetB" x1="480" x2="690" y1="380" y2="760" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4DBBFF" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#1D225E" stop-opacity=".1"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" stroke="#52F5D1" stroke-opacity=".12" stroke-width="1"/>
+      <circle cx="1" cy="1" r="1.5" fill="#52F5D1" fill-opacity=".26"/>
+    </pattern>
+    <filter id="blur" x="80" y="130" width="800" height="900" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="42"/>
+    </filter>
+  </defs>
+  <rect width="960" height="1200" fill="url(#aura)"/>
+  <rect width="960" height="1200" fill="url(#grid)" opacity=".34"/>
+  <ellipse cx="490" cy="585" fill="#32EFD0" fill-opacity=".2" filter="url(#blur)" rx="210" ry="240"/>
+  <g stroke="#45DCC7" stroke-opacity=".22" stroke-width="2">
+    <path d="M84 760h170l66-66h76M875 410H740l-60 60h-90M105 440h140l50 50h60M840 820H710l-44-44h-76"/>
+    <path d="M210 310v94l46 46M750 650v-95l-46-46M166 900h110l36-36M790 280H680l-36 36"/>
+    <path d="M100 560h92m-92 18h64m604-210h92m-92 18h64M160 700h112m512 122h92"/>
+  </g>
+  <g fill="#55F9D7" fill-opacity=".66">
+    <circle cx="254" cy="760" r="4"/><circle cx="680" cy="470" r="4"/>
+    <circle cx="305" cy="490" r="3"/><circle cx="666" cy="776" r="3"/>
+    <circle cx="246" cy="450" r="3"/><circle cx="704" cy="555" r="3"/>
+  </g>
+  <g opacity=".56" stroke="#61D5FF" stroke-width="3">
+    <path d="M145 650v-88h25v88M194 620v-132h25v132M243 592v-74h25v74M692 720V570h25v150M741 685V510h25v175M790 660V590h25v70"/>
+    <path d="m114 675 90-52 78-106 90 23 95-132 92 84 78-19 98-105" stroke="url(#edge)" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g stroke="url(#edge)" stroke-linejoin="round">
+    <path d="m480 270 186 106 75 202-75 202-186 106-186-106-75-202 75-202 186-106Z" stroke-width="4" opacity=".8"/>
+    <path d="m480 330 137 78 55 170-55 170-137 78-137-78-55-170 55-170 137-78Z" stroke-width="2" opacity=".62"/>
+    <path d="m480 270 0 206m186-100-186 100m261 102H480m186 202L480 578m0 308V578m-186 78 186-78m-261 0h261m-186-202 186 202" stroke-width="2" opacity=".48"/>
+  </g>
+  <g stroke="#A4FFF0" stroke-opacity=".5" stroke-width="2">
+    <path d="m480 344 86 110-86 122-86-122 86-110Z"/>
+    <path d="m394 454 86 32 86-32M394 454l86 122 86-122"/>
+    <path d="m480 576 0 186m-137-78 137-108 137 108"/>
+  </g>
+  <path d="m480 356 72 98-72 92-72-92 72-98Z" fill="url(#facetA)" stroke="#77FFE5" stroke-opacity=".66" stroke-width="2"/>
+  <path d="m480 454 72 0-72 92-72-92h72Z" fill="url(#facetB)" stroke="#83E8FF" stroke-opacity=".56" stroke-width="2"/>
+  <path d="m480 578 126 102-126 82-126-82 126-102Z" fill="#0B2433" fill-opacity=".2" stroke="#56C8EF" stroke-opacity=".34" stroke-width="2"/>
+  <g fill="#B4FFF3">
+    <circle cx="480" cy="270" r="5"/><circle cx="741" cy="578" r="5"/>
+    <circle cx="480" cy="886" r="5"/><circle cx="219" cy="578" r="5"/>
+  </g>
+</svg>

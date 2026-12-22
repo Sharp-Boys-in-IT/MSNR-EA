@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f4f6fb" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <title>Alchemist Controller</title>
+  <style>
+    :root {
+      --bg: #e8f0ef; --card: #f7fbfa; --border: #9eb9b4;
+      --text: #10201f; --muted: #55706c; --pill-bg: #d5e7e3;
+      --accent: #087f70; --accent-soft: #bee6dc;
+      --green: #16865f; --red: #c43d54; --profit: #087f70; --gold: #a66a16;
+      --cyan: #00a9bd; --grid: rgba(8,127,112,0.11); --panel-glow: rgba(0,169,189,0.10);
+    }
+    body.dark {
+      --bg: #050907; --card: #09110e; --border: #1b5140;
+      --text: #d8ffe9; --muted: #70a18f; --pill-bg: #0d251c;
+      --accent: #31f5a1; --accent-soft: #123a2a;
+      --green: #31f5a1; --red: #ff5e78; --profit: #46d9ff; --gold: #ffd166;
+      --cyan: #46d9ff; --grid: rgba(49,245,161,0.055); --panel-glow: rgba(49,245,161,0.10);
+    }
+    * { box-sizing: border-box; font-family: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, monospace; }
+    body {
+      margin: 0; min-height: 100vh; background-color: var(--bg); color: var(--text); padding: 14px;
+      max-width: 480px; margin-inline: auto; transition: background 0.2s, color 0.2s;
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+        url("/static/terminal-art.svg");
+      background-size: 24px 24px, 24px 24px, 400px auto;
+      background-position: 0 0, 0 0, right -48px top 14%;
+      background-repeat: repeat, repeat, no-repeat;
+      background-attachment: fixed;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent 0, transparent 3px, rgba(49,245,161,0.018) 4px);
+      mix-blend-mode: screen;
+    }
+    .card {
+      position: relative; background: linear-gradient(135deg, var(--panel-glow), transparent 38%), var(--card);
+      border: 1px solid var(--border); border-radius: 6px; padding: 14px; margin-bottom: 12px;
+      box-shadow: 0 0 0 1px rgba(49,245,161,0.025), 0 10px 30px rgba(0,0,0,0.10);
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    }
+    #headerCard { clip-path: none; z-index: 10; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+    .brand-title { font-weight: 800; font-size: 15px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .top-badges { display: flex; align-items: center; gap: 6px; }
+    .account-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; margin-bottom: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; font-size: 11px; }
+    .account-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .acct-tag { padding: 3px 8px; border-radius: 999px; font-weight: 700; background: var(--pill-bg); color: var(--accent); }
+    .acct-meta { color: var(--muted); font-weight: 600; }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--pill-bg); color: var(--accent); margin-bottom: 10px; }
+    .tool-btn { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer; }
+    .menu-wrap { position: relative; display: flex; justify-content: flex-end; margin-top: 8px; }
+    .menu-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .menu-toggle-icon { font-size: 18px; line-height: 1; }
+    .main-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; width: min(280px, calc(100vw - 44px)); padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 12px 30px rgba(0,0,0,0.18); }
+    .menu-section { padding: 8px 10px 5px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; }
+    .menu-item { display: block; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+    .menu-item:hover, .menu-item:focus-visible { background: var(--bg); outline: none; }
+    .menu-item.active { background: var(--accent-soft); color: var(--accent); }
+    .menu-divider { height: 1px; margin: 5px 8px; background: var(--border); }
+    .price-strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; background: var(--bg); padding: 10px; border-radius: 10px; border: 1px solid var(--border); margin-top: 10px; }
+    .label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .val { font-size: 15px; font-weight: 800; }
+    .section-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mode-btn { padding: 11px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; }
+    .mode-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .scalp-panel { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .scalp-toggle { flex: 0 0 auto; min-width: 122px; }
+    .scalp-toggle.active { background: var(--red); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .act-btn { border: none; border-radius: 10px; padding: 13px; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; background: #334155; }
+    .act-btn:disabled { opacity: 0.55; cursor: wait; }
+    .act-btn.primary { background: var(--green); }
+    .act-btn.amber { background: #d97706; }
+    .act-btn.danger { background: var(--red); grid-column: 1 / -1; }
+    .position-list { display: grid; gap: 8px; }
+    .position-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .position-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .position-symbol { font-size: 12px; font-weight: 700; }
+    .position-origin { padding: 2px 6px; border-radius: 999px; background: var(--pill-bg); color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 0.3px; }
+    .position-detail { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .position-profit { font-size: 12px; font-weight: 800; text-align: right; }
+    .log-list { max-height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .log-entry { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    .log-entry:last-child { border-bottom: 0; }
+    .log-time { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .log-message { font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .log-entry.warning .log-message { color: var(--gold); }
+    .log-entry.error .log-message { color: var(--red); }
+    .log-entry.success .log-message { color: var(--green); }
+    .history-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .history-controls select { width: auto; min-width: 130px; margin: 0; padding: 8px 10px; font-size: 12px; }
+    .history-controls .tool-btn { flex: 0 0 auto; padding: 9px 12px; }
+    .history-controls .tool-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .history-date-field { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .history-date-field input { width: auto; min-width: 145px; margin: 0; padding: 8px 10px; font-size: 12px; }
+    .history-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin: 12px 0; }
+    .history-stat { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .history-stat .label { margin-bottom: 5px; }
+    .history-stat .val { font-size: 16px; }
+    .history-chart-wrap { width: 100%; margin: 8px 0 16px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    #performanceChart { display: block; width: 100%; height: 260px; }
+    .bot-performance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 8px 0 16px; }
+    .bot-performance-card { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .bot-performance-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .bot-performance-name { font-size: 13px; font-weight: 800; }
+    .bot-performance-net { font-size: 16px; font-weight: 800; }
+    .bot-performance-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .bot-performance-stat { min-width: 0; padding: 8px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); }
+    .bot-performance-stat .label { font-size: 10px; }
+    .bot-performance-stat .val { margin-top: 3px; font-size: 13px; white-space: nowrap; }
+    .history-table-wrap { width: 100%; overflow-x: auto; }
+    .history-table { width: 100%; min-width: 820px; border-collapse: collapse; font-size: 12px; }
+    .history-table th, .history-table td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    .history-table th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .history-table td:last-child, .history-table th:last-child { text-align: right; }
+    .feedback { min-height: 16px; margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+    input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 15px; margin-bottom: 10px; }
+    .hidden { display: none; }
+
+    .logo {
+      border-radius: 3px; border: 1px solid var(--accent); background: var(--accent-soft);
+      color: var(--accent); box-shadow: inset 0 0 12px var(--panel-glow), 0 0 14px var(--panel-glow);
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    }
+    .brand-title { letter-spacing: 1.1px; text-transform: uppercase; }
+    .brand-sub { letter-spacing: 0.15px; }
+    .account-bar, .main-menu, .price-strip, .scalp-panel, .position-row,
+    .history-stat, .bot-performance-card, .bot-performance-stat, .history-chart-wrap {
+      border-radius: 4px;
+    }
+    .account-bar { border-left: 3px solid var(--cyan); }
+    .acct-tag { border: 1px solid var(--border); border-radius: 2px; letter-spacing: 0.45px; }
+    .status-pill { border: 1px solid var(--border); border-radius: 2px; letter-spacing: 0.55px; }
+    .status-pill::before { content: ">"; margin-right: 2px; color: var(--accent); }
+    .section-title {
+      color: var(--accent); letter-spacing: 1.25px; text-shadow: 0 0 12px var(--panel-glow);
+    }
+    .section-title::before { content: "// "; color: var(--muted); }
+    .val.bias-bullish { color: var(--green); text-shadow: 0 0 12px var(--panel-glow); }
+    .val.bias-bearish { color: var(--red); text-shadow: 0 0 12px rgba(255,94,120,0.22); }
+    #connBadge.is-live { animation: live-pulse 1.4s ease-in-out infinite; }
+    @keyframes live-pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 5px var(--panel-glow); }
+      50% { opacity: 0.62; box-shadow: 0 0 16px var(--accent); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #connBadge.is-live { animation: none; }
+    }
+    .menu-toggle, .tool-btn, .mode-btn, .act-btn, input {
+      border-radius: 3px;
+    }
+    .menu-toggle, .tool-btn { letter-spacing: 0.35px; text-transform: uppercase; }
+    .menu-toggle, .tool-btn, .mode-btn {
+      box-shadow: inset 0 -2px 0 rgba(49,245,161,0.05);
+    }
+    .menu-toggle:hover, .tool-btn:hover, .mode-btn:hover {
+      border-color: var(--accent); color: var(--accent);
+      box-shadow: 0 0 14px var(--panel-glow);
+    }
+    .menu-item.active { border-left: 2px solid var(--accent); }
+    .mode-btn.active { box-shadow: inset 3px 0 0 var(--accent), 0 0 14px var(--panel-glow); }
+    .scalp-panel { border-left: 2px solid var(--border); }
+    .position-origin { border: 1px solid var(--border); border-radius: 2px; }
+    .position-origin-button {
+      padding: 2px 6px; background: var(--pill-bg); color: var(--muted);
+      font: inherit; font-size: 9px; font-weight: 700; letter-spacing: 0.3px;
+      cursor: pointer;
+    }
+    .position-origin-button:hover, .position-origin-button:focus-visible {
+      border-color: var(--accent); color: var(--accent); outline: none;
+      box-shadow: 0 0 10px var(--panel-glow);
+    }
+    .position-info-dialog {
+      width: min(440px, calc(100vw - 28px)); max-height: min(80vh, 620px);
+      padding: 0; overflow: auto; border: 1px solid var(--accent);
+      border-radius: 5px; background: var(--card); color: var(--text);
+      box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+    }
+    .position-info-dialog::backdrop { background: rgba(0,8,6,0.72); backdrop-filter: blur(3px); }
+    .position-info-content { padding: 18px; }
+    .position-info-kicker { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+    .position-info-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .position-info-heading h2 { margin: 7px 0 12px; font-size: 18px; }
+    .position-info-description { font-size: 13px; line-height: 1.6; }
+    .position-info-note { margin: 12px 0 16px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .position-info-close {
+      flex: 0 0 auto; padding: 4px 8px; border: 1px solid var(--border);
+      border-radius: 3px; background: var(--bg); color: var(--text); font-size: 16px; cursor: pointer;
+    }
+    .position-info-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .position-info-ok {
+      width: 100%; padding: 9px; border: 1px solid var(--accent); border-radius: 3px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 800; cursor: pointer;
+    }
+    .position-row { border-left: 2px solid var(--cyan); }
+    .log-list { border-radius: 4px; }
+    .log-entry { border-left: 2px solid transparent; }
+    .log-entry.success { border-left-color: var(--green); }
+    .log-entry.warning { border-left-color: var(--gold); }
+    .log-entry.error { border-left-color: var(--red); }
+    .log-entry:hover { background: var(--pill-bg); }
+    .act-btn {
+      letter-spacing: 0.55px; text-transform: uppercase;
+      clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+    }
+    .act-btn.primary, .act-btn.amber, .act-btn.danger { box-shadow: 0 0 16px rgba(49,245,161,0.08); }
+    .history-table th { border-bottom: 1px solid var(--accent); color: var(--accent); }
+    .history-table td { border-bottom-color: rgba(112,161,143,0.25); }
+    .history-summary, .stat-grid { position: relative; }
+    .history-stat::after, .bot-performance-stat::after {
+      content: ""; display: block; width: 18px; height: 2px; margin-top: 7px; background: var(--accent);
+      box-shadow: 5px 0 0 var(--cyan);
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 10px; }
+      body { background-size: 24px 24px, 24px 24px, 280px auto; background-position: 0 0, 0 0, right -58px top 110px; }
+      .card { padding: 12px; }
+      .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .act-btn { padding: 12px 8px; font-size: 12px; }
+      .position-detail { overflow-wrap: anywhere; }
+      .log-entry { grid-template-columns: 70px minmax(0, 1fr); gap: 6px; padding: 8px; }
+    }
+
+    @media (min-width: 600px) and (max-width: 899px) {
+      body { max-width: 760px; padding: 20px; }
+      .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (min-width: 900px) {
+      body { max-width: none; width: min(1440px, 100%); padding: 28px 32px; }
+      #loginView:not(.hidden) { max-width: 460px; margin: 12vh auto 0; padding: 24px; }
+      #appView:not(.hidden) {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.85fr);
+        grid-template-areas:
+          "acctbar acctbar"
+          "header header"
+          "account actions"
+          "positions mode"
+          "logs connect";
+        gap: 16px;
+        align-items: start;
+      }
+      #accountBar { grid-area: acctbar; margin-bottom: 0; }
+      #appView > .card { margin-bottom: 0; padding: 20px; border-radius: 18px; }
+      #headerCard { grid-area: header; }
+      #accountCard { grid-area: account; }
+      #positionsCard { grid-area: positions; }
+      #logCard { grid-area: logs; }
+      #modeCard { grid-area: mode; }
+      #connectZone { grid-area: connect; }
+      #actionsPanel { grid-area: actions; }
+      .brand-title { font-size: 18px; }
+      .brand-sub { font-size: 12px; }
+      .section-title { font-size: 13px; }
+      .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; }
+      .val { font-size: 17px; }
+      .price-strip { padding: 14px; }
+      .mode-grid { gap: 10px; }
+      .mode-btn { min-height: 68px; font-size: 13px; }
+      .actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .act-btn { min-height: 46px; }
+      .position-list { gap: 10px; }
+      .position-row { padding: 14px; }
+      .position-symbol, .position-profit { font-size: 13px; }
+      .position-detail { font-size: 12px; }
+      .tool-btn { padding: 9px 12px; font-size: 12px; }
+      #connectZone { align-self: stretch; }
+      #appView.history-active {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "acctbar" "header" "history";
+      }
+      #appView.history-active #historyView { grid-area: history; }
+      #appView.history-active #connectZone,
+      #appView.history-active #modeCard,
+      #appView.history-active #accountCard,
+      #appView.history-active #positionsCard,
+      #appView.history-active #logCard,
+      #appView.history-active #actionsPanel { display: none; }
+    }
+
+    .print-only { display: none; }
+    .print-contact-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .print-contact-bar input { flex: 1 1 180px; margin: 0; padding: 7px 10px; font-size: 12px; }
+
+    @media print {
+      @page { size: landscape; margin: 10mm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body::before { display: none !important; }
+      body { max-width: none; padding: 0; background: #ffffff !important; color: #0f172a !important; }
+      #loginView, #accountBar, #headerCard, #connectZone, #modeCard,
+      #accountCard, #positionsCard, #logCard, #actionsPanel, .history-controls,
+      .print-contact-bar, #historyStatus, #historyScreenHeader { display: none !important; }
+      #appView { display: block !important; }
+      #historyView { display: block !important; border: 0; box-shadow: none; padding: 0; background: #fff !important; }
+      .print-only { display: block !important; }
+      .print-header {
+        position: relative; display: flex; justify-content: space-between; align-items: center;
+        padding: 14px 18px; margin-bottom: 14px; border-radius: 12px;
+        background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 60%, #d1fae5 100%) !important;
+        border: 1.5px solid #10b981; overflow: hidden;
+      }
+      .print-brand { display: flex; align-items: center; gap: 12px; z-index: 1; }
+      .print-title { font-size: 20px; font-weight: 900; letter-spacing: 1.5px; color: #064e3b; }
+      .print-sub { font-size: 10px; font-weight: 700; color: #059669; letter-spacing: 0.8px; text-transform: uppercase; }
+      .print-meta { text-align: right; font-size: 10px; color: #065f46; z-index: 1; line-height: 1.5; }
+      .history-summary { gap: 8px; margin-bottom: 12px; }
+      .history-stat { background: #f8fafc !important; border: 1px solid #a7f3d0 !important; border-top: 3px solid #059669 !important; border-radius: 8px; break-inside: avoid; }
+      .history-chart-wrap { background: #ffffff !important; border: 1px solid #a7f3d0 !important; border-radius: 10px; margin-bottom: 12px; break-inside: avoid; }
+      .history-table { min-width: 0; font-size: 10px; border-collapse: collapse; }
+      .history-table thead th { background: #ecfdf5 !important; color: #065f46 !important; border-bottom: 2px solid #10b981 !important; }
+      .history-table th, .history-table td { padding: 5px 6px; white-space: normal; border-bottom: 1px solid #e2e8f0; }
+      #performanceChart { height: 190px; }
+      .print-footer {
+        display: flex !important; justify-content: space-between; align-items: center;
+        margin-top: 16px; padding: 10px 16px; border-radius: 10px;
+        background: linear-gradient(90deg, #ecfdf5 0%, #ffffff 55%, #d1fae5 100%) !important;
+        border-top: 2px solid #059669; border-bottom: 1px solid #a7f3d0; break-inside: avoid;
+      }
+      .print-contact { display: flex; gap: 18px; font-size: 10px; font-weight: 600; color: #064e3b; }
+      .print-footer-brand { display: flex; align-items: center; gap: 8px; }
+      .print-footer-title { font-size: 14px; font-weight: 900; letter-spacing: 1.2px; color: #064e3b; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="card">
+    <div class="brand" style="margin-bottom:12px;">
+      <div class="logo">AM</div>
+      <div><div class="brand-title">Alchemist Controller</div><div class="brand-sub">MSNR Live Bridge Login</div></div>
+    </div>
+    <input id="pinInput" type="password" placeholder="Enter PIN (default: 1234)" />
+    <button class="act-btn" style="width:100%;background:var(--accent);" onclick="savePin()">Connect to MT5</button>
+    <p id="loginErr" style="color:var(--red);font-size:12px;margin-bottom:0;"></p>
+  </div>
+
+  <div id="appView" class="hidden">
+    <div id="accountBar" class="account-bar">
+      <div class="account-badges">
+        <span id="acctTypeTag" class="acct-tag">---</span>
+        <span id="acctModeTag" class="acct-tag">---</span>
+        <span id="acctIdText" class="acct-meta">ID: ---</span>
+      </div>
+      <div id="acctBrokerText" class="acct-meta">Broker: ---</div>
+    </div>
+
+    <div id="headerCard" class="card">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="logo">AM</div>
+          <div>
+            <div class="brand-title">Alchemist Controller</div>
+            <div class="brand-sub" id="symbolSub">XAUUSD · MSNR + Liquidity</div>
+          </div>
+        </div>
+        <div class="top-badges">
+          <span id="currencyBadge" class="status-pill" style="margin:0;">---</span>
+          <span id="connBadge" class="status-pill" style="margin:0;">OFFLINE</span>
+        </div>
+      </div>
+
+      <div id="statusPill" class="status-pill">● EA STATUS: ---</div>
+
+      <div class="menu-wrap">
+        <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="mainMenu" onclick="toggleMenu()">
+          <span class="menu-toggle-icon" aria-hidden="true">☰</span>
+          <span>Menu</span>
+        </button>
+        <nav id="mainMenu" class="main-menu hidden" aria-label="Main menu">
+          <div class="menu-section">Pages</div>
+          <button id="liveMenuItem" class="menu-item active" type="button" onclick="showView('live'); closeMenu()">Live</button>
+          <button id="historyMenuItem" class="menu-item" type="button" onclick="showView('history'); closeMenu()">History</button>
+          <a class="menu-item" href="/positions">Positions</a>
+          <div class="menu-divider"></div>
+          <div class="menu-section">Actions</div>
+          <button class="menu-item" type="button" onclick="toggleTheme(); closeMenu()">☀/🌙 Theme</button>
+          <button class="menu-item" type="button" onclick="fetchState(); closeMenu()">↻ Sync</button>
+          <button class="menu-item" type="button" onclick="openConnectFromMenu()">⚙ Connect MT5</button>
+          <button class="menu-item" type="button" onclick="closeMenu(); logout()">🔒 Lock</button>
+        </nav>
+      </div>
+      <p id="connectionMessage" class="feedback" role="status"></p>
+
+      <div class="price-strip">
+        <div><div class="label">Live Bid</div><div id="bidVal" class="val">0.00</div></div>
+        <div><div class="label">Live Ask</div><div id="askVal" class="val">0.00</div></div>
+        <div><div class="label">Spread</div><div id="spreadVal" class="val">0 pts</div></div>
+      </div>
+    </div>
+
+    <div id="connectZone" class="card">
+      <div class="top-bar" style="margin-bottom:8px;">
+        <div class="section-title" style="margin:0;">Connect App to MT5</div>
+        <span id="syncAgeBadge" class="brand-sub">Waiting for EA...</span>
+      </div>
+      <div class="brand-sub" style="margin-bottom:8px;">1. In MT5: <b>Tools → Options → Expert Advisors</b> → Enable <b>Allow WebRequest for listed URL</b> and add:</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input id="bridgeUrlBox" type="text" readonly value="http://127.0.0.1:8787" style="margin:0;padding:8px 10px;font-size:12px;" />
+        <button class="tool-btn" style="flex:0 0 64px;" onclick="copyText('http://127.0.0.1:8787', 'Bridge URL')">Copy</button>
+      </div>
+      <div class="brand-sub" style="margin-bottom:8px;">2. In <b>AlchemistMSNR_EA</b> Inputs, set <b>InpEnableMobileSync = true</b> and match <b>InpBridgePIN</b>:</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input id="bridgePinBox" type="text" readonly value="1234" style="margin:0;padding:8px 10px;font-size:12px;" />
+        <button class="tool-btn" style="flex:0 0 64px;" onclick="copyText(pin, 'PIN')">Copy</button>
+      </div>
+      <div class="brand-sub">3. Turn on <b>Algo Trading</b> in MT5. Sync updates automatically every 3 seconds.</div>
+    </div>
+
+    <div id="modeCard" class="card">
+      <div class="section-title">Bot Execution Mode</div>
+      <div class="brand-sub" style="margin-bottom:8px;">Live runtime settings for this EA instance; does not change saved MT5 Inputs.</div>
+      <div class="mode-grid">
+        <button id="btnBuyOnly" class="mode-btn" onclick="sendCmd('SIDE_BUY')">BUY ONLY<div class="brand-sub">Support / RBS POIs</div></button>
+        <button id="btnSellOnly" class="mode-btn" onclick="sendCmd('SIDE_SELL')">SELL ONLY<div class="brand-sub">Resistance / SBR POIs</div></button>
+        <button id="btnBoth" class="mode-btn" onclick="sendCmd('SIDE_BOTH')">BOTH SIDES<div class="brand-sub">All Valid POIs</div></button>
+        <button id="btnStrict" class="mode-btn" onclick="toggleStrict()">STRICT BIAS<div id="strictSub" class="brand-sub">OFF</div></button>
+      </div>
+      <div class="scalp-panel">
+        <div class="top-bar" style="margin:0;gap:12px;">
+          <div>
+            <div class="position-symbol">Speed Scalp</div>
+            <div id="scalpDetails" class="brand-sub">Waiting for EA settings...</div>
+          </div>
+          <button id="scalpToggleBtn" class="act-btn scalp-toggle" onclick="toggleScalp()" disabled>SCALP OFF</button>
+        </div>
+      </div>
+      <div class="scalp-panel">
+        <div class="top-bar" style="margin:0 0 10px;gap:12px;">
+          <div>
+            <div class="position-symbol">HFT Wave Oscillator (Blues Only)</div>
+            <div id="hftDetails" class="brand-sub">Waiting for EA settings...</div>
+          </div>
+          <button id="hftToggleBtn" class="act-btn scalp-toggle" onclick="toggleHft()" disabled>HFT OFF</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px;">
+          <div><div class="label">Lot Size</div><input id="hftLotInput" type="number" step="0.01" min="0.01" value="0.05" style="margin:0;padding:7px;font-size:12px;" /></div>
+          <div><div class="label">Hold (sec)</div><input id="hftHoldInput" type="number" step="1" min="0" value="30" style="margin:0;padding:7px;font-size:12px;" /></div>
+          <div><div class="label">Speed (ms)</div><input id="hftExecInput" type="number" step="100" min="100" value="1000" style="margin:0;padding:7px;font-size:12px;" /></div>
+          <div><div class="label">Target ($)</div><input id="hftTargetInput" type="number" step="0.5" min="0.5" value="2.0" style="margin:0;padding:7px;font-size:12px;" /></div>
+        </div>
+        <button class="tool-btn" style="width:100%;" onclick="applyHftSettings()">Apply HFT Wave Settings</button>
+      </div>
+    </div>
+
+    <div id="accountCard" class="card">
+      <div class="section-title">MSNR State & Account</div>
+      <div class="stat-grid">
+        <div><div class="label">HTF Bias</div><div id="biasVal" class="val">---</div></div>
+        <div><div class="label">Setup</div><div id="setupVal" class="val">---</div></div>
+        <div><div class="label">Balance</div><div id="balVal" class="val">$0.00</div></div>
+        <div><div class="label">Equity</div><div id="eqVal" class="val">$0.00</div></div>
+        <div><div class="label">Margin</div><div id="marginVal" class="val">$0.00</div></div>
+        <div><div class="label">Free Margin</div><div id="freeMarginVal" class="val">$0.00</div></div>
+        <div><div class="label">Margin Level</div><div id="marginLevelVal" class="val">0.0%</div></div>
+        <div><div class="label">Day P/L (DD%)</div><div id="dayVal" class="val">$0.00</div></div>
+        <div><div class="label">MSNR Trades / Float</div><div id="tradesVal" class="val">0 / $0.00</div></div>
+      </div>
+    </div>
+
+    <div id="positionsCard" class="card">
+      <div class="top-bar">
+        <div>
+          <div class="section-title" style="margin:0;">Live Account Positions</div>
+          <div class="brand-sub">Includes manual trades and EA trades</div>
+        </div>
+        <span id="positionCount" class="brand-sub">0 positions</span>
+      </div>
+      <div id="positionList" class="position-list"><div class="brand-sub">Waiting for MT5 sync...</div></div>
+    </div>
+
+    <div id="logCard" class="card">
+      <div class="top-bar">
+        <div>
+          <div class="section-title" style="margin:0;">EA Live Log</div>
+          <div class="brand-sub">Recent diagnostics, trade actions, and entry blockers</div>
+        </div>
+        <span id="logCount" class="brand-sub">0 entries</span>
+      </div>
+      <div id="logList" class="log-list" role="log" aria-label="Recent EA log messages" aria-live="polite">
+        <div class="brand-sub" style="padding:10px;">Waiting for EA log messages...</div>
+      </div>
+    </div>
+
+    <div id="actionsPanel" class="actions">
+      <button id="startBtn" class="act-btn primary" onclick="sendCmd('START')">START EA</button>
+      <button id="pauseBtn" class="act-btn" onclick="togglePause()">PAUSE EA</button>
+      <button id="stopBtn" class="act-btn amber" onclick="sendCmd('STOP')">STOP EA</button>
+      <button id="linesBtn" class="act-btn" onclick="sendCmd('TOGGLE_LINES')">LINES: ON</button>
+      <button id="resetDdBtn" class="act-btn" onclick="sendCmd('RESET_DD')">RESET DD</button>
+      <button class="act-btn danger" onclick="confirmCloseAll()">CLOSE ALL POSITIONS</button>
+    </div>
+
+    <div id="historyView" class="card hidden" role="tabpanel" aria-labelledby="historyMenuItem">
+      <div class="print-only print-header">
+        <div class="print-brand">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="crysGrad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#10b981"/>
+                <stop offset="100%" stop-color="#065f46"/>
+              </linearGradient>
+            </defs>
+            <polygon points="24,2 44,14 44,34 24,46 4,34 4,14" fill="url(#crysGrad)" stroke="#34d399" stroke-width="1.5"/>
+            <polygon points="24,2 44,14 24,22 4,14" fill="#34d399" fill-opacity="0.35"/>
+            <rect x="16" y="20" width="3" height="12" rx="1" fill="#ecfdf5"/>
+            <line x1="17.5" y1="16" x2="17.5" y2="35" stroke="#ecfdf5" stroke-width="1.4"/>
+            <rect x="22.5" y="15" width="3" height="14" rx="1" fill="#a7f3d0"/>
+            <line x1="24" y1="12" x2="24" y2="33" stroke="#a7f3d0" stroke-width="1.4"/>
+            <rect x="29" y="18" width="3" height="10" rx="1" fill="#ffffff"/>
+            <line x1="30.5" y1="14" x2="30.5" y2="32" stroke="#ffffff" stroke-width="1.4"/>
+          </svg>
+          <div>
+            <div class="print-title">ALCHEMIST</div>
+            <div class="print-sub">MSNR &amp; Liquidity · Account Performance Statement</div>
+          </div>
+        </div>
+        <div id="printMeta" class="print-meta">
+          <div><b>Account:</b> ---</div>
+          <div><b>Generated:</b> ---</div>
+        </div>
+        <svg width="90" height="72" viewBox="0 0 90 72" fill="none" style="position:absolute;right:8px;top:-6px;opacity:0.22;pointer-events:none;" aria-hidden="true">
+          <polygon points="55,2 82,22 68,66 34,54" fill="#10b981"/>
+          <polygon points="55,2 82,22 52,32" fill="#34d399"/>
+          <polygon points="20,18 46,10 38,48 12,40" fill="#059669"/>
+        </svg>
+      </div>
+
+      <div id="historyScreenHeader" class="top-bar">
+        <div>
+          <div class="section-title" style="margin:0;">Account History Report</div>
+          <div id="historySubtitle" class="brand-sub">Closed activity and balance performance</div>
+        </div>
+      </div>
+      <div class="print-contact-bar">
+        <input id="reportEmailInput" type="email" placeholder="Report Gmail (e.g. alchemist@gmail.com)" oninput="saveReportContact()" />
+        <input id="reportPhoneInput" type="text" placeholder="Report Phone (e.g. +254 700 000 000)" oninput="saveReportContact()" />
+      </div>
+      <div class="history-controls">
+        <select id="historyDays" aria-label="History date range" onchange="onHistoryRangeChange()">
+          <option value="1">Today</option>
+          <option value="7">Past week</option>
+          <option value="30">Past month</option>
+          <option value="90" selected>Past three months</option>
+          <option value="365">Past year</option>
+          <option value="custom">Custom dates</option>
+        </select>
+        <button class="tool-btn" onclick="loadHistory()">↻ Refresh</button>
+        <button id="lineChartBtn" class="tool-btn active" onclick="setChartMode('line')">Line</button>
+        <button id="barChartBtn" class="tool-btn" onclick="setChartMode('bar')">Bar</button>
+        <button class="tool-btn" onclick="printHistoryReport()">Print report</button>
+      </div>
+      <div id="customHistoryDates" class="history-controls hidden">
+        <label class="history-date-field">From
+          <input id="historyStartDate" type="date" aria-label="History start date" />
+        </label>
+        <label class="history-date-field">To
+          <input id="historyEndDate" type="date" aria-label="History end date" />
+        </label>
+        <button class="tool-btn" onclick="loadHistory()">Apply dates</button>
+      </div>
+      <p id="historyStatus" class="feedback" role="status">History syncs from the connected MT5 terminal.</p>
+      <div class="history-summary">
+        <div class="history-stat"><div class="label">Net Long</div><div id="historyLong" class="val">-- lots</div></div>
+        <div class="history-stat"><div class="label">Net Short</div><div id="historyShort" class="val">-- lots</div></div>
+        <div class="history-stat"><div class="label">Gross Profit</div><div id="historyGrossProfit" class="val">--</div></div>
+        <div class="history-stat"><div class="label">Gross Loss</div><div id="historyGrossLoss" class="val">--</div></div>
+        <div class="history-stat"><div class="label">Net Profit</div><div id="historyNetProfit" class="val">--</div></div>
+        <div class="history-stat"><div class="label">Balance / Equity</div><div id="historyEquity" class="val">--</div></div>
+        <div class="history-stat"><div class="label">Total Margin</div><div id="historyMargin" class="val">--</div></div>
+        <div class="history-stat"><div class="label">Leverage</div><div id="historyLeverage" class="val">--</div></div>
+      </div>
+      <div class="section-title">Bots Performance</div>
+      <div class="bot-performance-grid">
+        <div class="bot-performance-card">
+          <div class="bot-performance-head">
+            <div class="bot-performance-name">Speed Scalp</div>
+            <div id="speedScalpNet" class="bot-performance-net">--</div>
+          </div>
+          <div class="bot-performance-stats">
+            <div class="bot-performance-stat"><div class="label">Trades</div><div id="speedScalpTrades" class="val">--</div></div>
+            <div class="bot-performance-stat"><div class="label">Win Rate</div><div id="speedScalpWinRate" class="val">--</div></div>
+            <div class="bot-performance-stat"><div class="label">Wins / Losses</div><div id="speedScalpRecord" class="val">--</div></div>
+            <div class="bot-performance-stat"><div class="label">Gross Profit</div><div id="speedScalpGrossProfit" class="val">--</div></div>
+            <div class="bot-performance-stat"><div class="label">Gross Loss</div><div id="speedScalpGrossLoss" class="val">--</div></div>
+          </div>
+        </div>
+        <div class="bot-performance-card">
+          <div class="bot-performance-head">
+            <div class="bot-performance-name">HFT Wave Oscillator</div>
+            <div id="hftWaveNet" class="bot-performance-net">--</div>
+          </div>
+          <div class="bot-performance-stats">
+            <div class="bot-performance-stat"><div class="label">Trades</div><div id="hftWaveTrades" class="val">--</div></div>
+            <div class="bot-performance-stat"><div class="label">Win Rate</div><div id="hftWaveWinRate" class="val">--</div></div>
+            <div class="bot-performance-stat"><div class="label">Wins / Losses</div><div id="hftWaveRecord" class="val">--</div></div>
+            <div class="bot-performance-stat"><div class="label">Gross Profit</div><div id="hftWaveGrossProfit" class="val">--</div></div>
+            <div class="bot-performance-stat"><div class="label">Gross Loss</div><div id="hftWaveGrossLoss" class="val">--</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="section-title">Account Balance Performance</div>
+      <div class="history-chart-wrap">
+        <canvas id="performanceChart" role="img" aria-label="Account balance performance chart"></canvas>
+      </div>
+      <div class="section-title">Past Activity</div>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead><tr><th>Ticket #</th><th>Time</th><th>Symbol</th><th>Activity</th><th>Entry / Exit</th><th>Volume</th><th>Price</th><th>P/L</th></tr></thead>
+          <tbody id="historyRows"><tr><td colspan="8">Waiting for history data...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="print-only print-footer">
+        <div class="print-contact">
+          <span id="printEmailText">✉ alchemist.trading@gmail.com</span>
+          <span id="printPhoneText">☎ +1 (000) 000-0000</span>
+        </div>
+        <div class="print-footer-brand">
+          <svg width="24" height="24" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <polygon points="24,2 44,14 44,34 24,46 4,34 4,14" fill="#059669" stroke="#34d399" stroke-width="2"/>
+            <polygon points="24,2 44,14 24,22 4,14" fill="#34d399" fill-opacity="0.4"/>
+          </svg>
+          <span class="print-footer-title">ALCHEMIST</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="positionInfoDialog" class="position-info-dialog" aria-labelledby="positionInfoTitle">
+    <div class="position-info-content">
+      <div class="position-info-heading">
+        <div>
+          <div class="position-info-kicker">TRADE ORIGIN</div>
+          <h2 id="positionInfoTitle">Position strategy</h2>
+        </div>
+        <button class="position-info-close" type="button" aria-label="Close strategy information" data-close-position-info>×</button>
+      </div>
+      <div id="positionInfoDescription" class="position-info-description"></div>
+      <p id="positionInfoNote" class="position-info-note"></p>
+      <button class="position-info-ok" type="button" data-close-position-info>GOT IT</button>
+    </div>
+  </dialog>
+
+  <script src="/static/positions.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js");
+    const savedTheme = localStorage.getItem("alchemist_theme");
+    if (savedTheme === "dark" || !savedTheme) document.body.classList.add("dark");
+    document.querySelector('meta[name="theme-color"]').setAttribute(
+      "content",
+      document.body.classList.contains("dark") ? "#050907" : "#e8f0ef"
+    );
+
+    let pin = localStorage.getItem("alchemist_pin") || "";
+    let isPaused = false;
+    let latestState = null;
+    let pendingActions = [];
+    let pollTimer = null;
+    let historyData = null;
+    let historyChartMode = "line";
+
+    if (pin) initApp();
+
+    function toggleMenu() {
+      const menu = document.getElementById("mainMenu");
+      const toggle = document.getElementById("menuToggle");
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      menu.classList.toggle("hidden", !open);
+      toggle.setAttribute("aria-expanded", String(open));
+    }
+
+    function closeMenu() {
+      const menu = document.getElementById("mainMenu");
+      const toggle = document.getElementById("menuToggle");
+      menu.classList.add("hidden");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+
+    function openConnectFromMenu() {
+      showView("live");
+      document.getElementById("connectZone").classList.remove("hidden");
+      closeMenu();
+      document.getElementById("connectZone").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    document.addEventListener("click", event => {
+      const menu = document.getElementById("mainMenu");
+      const toggle = document.getElementById("menuToggle");
+      if (!menu.classList.contains("hidden") && !menu.contains(event.target) && !toggle.contains(event.target)) {
+        closeMenu();
+      }
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !document.getElementById("mainMenu").classList.contains("hidden")) {
+        closeMenu();
+        document.getElementById("menuToggle").focus();
+      }
+    });
+
+    function toggleTheme() {
+      document.body.classList.toggle("dark");
+      localStorage.setItem("alchemist_theme", document.body.classList.contains("dark") ? "dark" : "light");
+      document.querySelector('meta[name="theme-color"]').setAttribute(
+        "content",
+        document.body.classList.contains("dark") ? "#050907" : "#e8f0ef"
+      );
+    }
+
+    function logout() {
+      localStorage.removeItem("alchemist_pin");
+      clearInterval(pollTimer); pollTimer = null;
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    function savePin() {
+      pin = document.getElementById("pinInput").value.trim();
+      localStorage.setItem("alchemist_pin", pin);
+      initApp();
+    }
+
+    function pnlColor(value) {
+      const pnl = Number(value);
+      return pnl > 0 ? "var(--profit)" : pnl < 0 ? "var(--red)" : "var(--muted)";
+    }
+
+    function showView(view) {
+      const history = view === "history";
+      document.getElementById("appView").classList.toggle("history-active", history);
+      ["connectZone", "modeCard", "accountCard", "positionsCard", "logCard", "actionsPanel"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", history);
+      });
+      document.getElementById("historyView").classList.toggle("hidden", !history);
+      document.getElementById("liveMenuItem").classList.toggle("active", !history);
+      document.getElementById("historyMenuItem").classList.toggle("active", history);
+      if (history) loadHistory();
+    }
+
+    function formatDateInput(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function onHistoryRangeChange() {
+      const custom = document.getElementById("historyDays").value === "custom";
+      const customControls = document.getElementById("customHistoryDates");
+      customControls.classList.toggle("hidden", !custom);
+      if (custom) {
+        const today = new Date();
+        const endInput = document.getElementById("historyEndDate");
+        const startInput = document.getElementById("historyStartDate");
+        endInput.max = formatDateInput(today);
+        if (!endInput.value) endInput.value = formatDateInput(today);
+        if (!startInput.value) {
+          const monthAgo = new Date(today);
+          monthAgo.setDate(monthAgo.getDate() - 29);
+          startInput.value = formatDateInput(monthAgo);
+        }
+        return;
+      }
+      loadHistory();
+    }
+
+    function historyRangeLabel(data) {
+      const range = document.getElementById("historyDays").value;
+      if (range === "custom") return `${data.from_date} to ${data.to_date}`;
+      const labels = {
+        "1": "Today",
+        "7": "Past week",
+        "30": "Past month",
+        "90": "Past three months",
+        "365": "Past year"
+      };
+      return labels[range] || `Last ${data.days} days`;
+    }
+
+    async function loadHistory() {
+      const status = document.getElementById("historyStatus");
+      const range = document.getElementById("historyDays").value;
+      const params = new URLSearchParams({ pin });
+      if (range === "custom") {
+        const startDate = document.getElementById("historyStartDate").value;
+        const endDate = document.getElementById("historyEndDate").value;
+        if (!startDate || !endDate) {
+          status.textContent = "Select both a start date and an end date.";
+          return;
+        }
+        if (startDate > endDate) {
+          status.textContent = "Start date must be on or before end date.";
+          return;
+        }
+        params.set("from_date", startDate);
+        params.set("to_date", endDate);
+      } else {
+        params.set("days", range);
+      }
+      status.textContent = "Loading account history...";
+      try {
+        const res = await fetch(`/api/history?${params.toString()}`, { cache: "no-store" });
+        if (res.status === 401) {
+          logout();
+          document.getElementById("loginErr").textContent = "Invalid PIN";
+          return;
+        }
+        if (!res.ok) {
+          const error = await res.json();
+          throw new Error(error.detail || `History request failed (${res.status})`);
+        }
+        historyData = await res.json();
+        renderHistory(historyData);
+      } catch (e) {
+        status.textContent = `Unable to load history: ${e.message}`;
+      }
+    }
+
+    function formatHistoryMoney(value) {
+      const currency = historyData && historyData.currency ? `${historyData.currency} ` : "";
+      return `${currency}${Number(value).toFixed(2)}`;
+    }
+
+    function renderHistory(data) {
+      const currency = data.currency ? `${data.currency} ` : "";
+      document.getElementById("historySubtitle").textContent = `${historyRangeLabel(data)} · account history from MT5`;
+      const historyCoverage = data.activity_truncated
+        ? `Showing the latest ${data.activity.length} records.`
+        : `${data.activity.length} history records.`;
+      document.getElementById("historyStatus").textContent = `${historyCoverage} ${data.online
+        ? "Connected to MT5."
+        : "Showing saved history; MT5 is currently offline."} ${data.history_note}`;
+      document.getElementById("historyLong").textContent = `${Number(data.net_long_volume).toFixed(2)} lots`;
+      document.getElementById("historyShort").textContent = `${Number(data.net_short_volume).toFixed(2)} lots`;
+      const grossProfit = document.getElementById("historyGrossProfit");
+      grossProfit.textContent = formatHistoryMoney(data.gross_profit);
+      grossProfit.style.color = pnlColor(data.gross_profit);
+      const grossLoss = document.getElementById("historyGrossLoss");
+      grossLoss.textContent = formatHistoryMoney(data.gross_loss);
+      grossLoss.style.color = pnlColor(data.gross_loss);
+      const netProfit = document.getElementById("historyNetProfit");
+      netProfit.textContent = formatHistoryMoney(data.net_profit);
+      netProfit.style.color = pnlColor(data.net_profit);
+      document.getElementById("historyEquity").textContent =
+        `${currency}${Number(data.current_balance).toFixed(2)} / ${currency}${Number(data.current_equity).toFixed(2)}`;
+      document.getElementById("historyMargin").textContent =
+        `${currency}${Number(data.total_margin || 0).toFixed(2)}`;
+      const leverage = Number(data.account_leverage || 0);
+      const leverageElement = document.getElementById("historyLeverage");
+      leverageElement.textContent = leverage > 0
+        ? `1:${leverage.toLocaleString()}`
+        : (data.online ? "Update EA" : "--");
+      leverageElement.title = leverage > 0
+        ? ""
+        : "Recompile and reattach the updated EA to report account leverage.";
+      renderBotPerformance(data.bot_performance || {});
+
+      const body = document.getElementById("historyRows");
+      body.replaceChildren();
+      if (!data.activity.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 8;
+        cell.textContent = "No history records in this range. Keep the EA and bridge connected to collect MT5 history.";
+        row.appendChild(cell);
+        body.appendChild(row);
+      } else {
+        data.activity.forEach(deal => {
+          const row = document.createElement("tr");
+          const date = new Date(Number(deal.timestamp) * 1000);
+          const pnl = Number(deal.profit) + Number(deal.swap) + Number(deal.commission) + Number(deal.fee);
+          const values = [
+            deal.ticket ? `#${deal.ticket}` : "—",
+            date.toLocaleString(),
+            deal.symbol || "—",
+            deal.kind || "OTHER",
+            deal.entry || "—",
+            Number(deal.volume).toFixed(2),
+            Number(deal.price).toFixed(5),
+            formatHistoryMoney(pnl)
+          ];
+          values.forEach((value, index) => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            if (index === 3 && deal.kind === "BUY") {
+              cell.style.color = "var(--profit)";
+              cell.style.fontWeight = "700";
+            } else if (index === 3 && deal.kind === "SELL") {
+              cell.style.color = "var(--red)";
+              cell.style.fontWeight = "700";
+            }
+            if (index === 7) cell.style.color = pnlColor(pnl);
+            row.appendChild(cell);
+          });
+          body.appendChild(row);
+        });
+      }
+      drawPerformanceChart();
+    }
+
+    function setChartMode(mode) {
+      historyChartMode = mode;
+      document.getElementById("lineChartBtn").classList.toggle("active", mode === "line");
+      document.getElementById("barChartBtn").classList.toggle("active", mode === "bar");
+      drawPerformanceChart();
+    }
+
+    function renderBotPerformance(performance) {
+      const bots = [
+        { key: "speed_scalp", prefix: "speedScalp" },
+        { key: "hft_wave", prefix: "hftWave" }
+      ];
+      bots.forEach(bot => {
+        const stats = performance[bot.key] || {};
+        const trades = Number(stats.trades || 0);
+        const wins = Number(stats.wins || 0);
+        const losses = Number(stats.losses || 0);
+        const netProfit = Number(stats.net_profit || 0);
+        const grossProfit = Number(stats.gross_profit || 0);
+        const grossLoss = Number(stats.gross_loss || 0);
+        const netElement = document.getElementById(`${bot.prefix}Net`);
+        netElement.textContent = formatHistoryMoney(netProfit);
+        netElement.style.color = pnlColor(netProfit);
+        document.getElementById(`${bot.prefix}Trades`).textContent = trades.toLocaleString();
+        document.getElementById(`${bot.prefix}WinRate`).textContent = `${Number(stats.win_rate || 0).toFixed(1)}%`;
+        document.getElementById(`${bot.prefix}Record`).textContent = `${wins} / ${losses}`;
+        const grossProfitElement = document.getElementById(`${bot.prefix}GrossProfit`);
+        grossProfitElement.textContent = formatHistoryMoney(grossProfit);
+        grossProfitElement.style.color = pnlColor(grossProfit);
+        const grossLossElement = document.getElementById(`${bot.prefix}GrossLoss`);
+        grossLossElement.textContent = formatHistoryMoney(grossLoss);
+        grossLossElement.style.color = pnlColor(grossLoss);
+      });
+    }
+
+    function drawPerformanceChart() {
+      const canvas = document.getElementById("performanceChart");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * ratio);
+      canvas.height = Math.round(rect.height * ratio);
+      const context = canvas.getContext("2d");
+      context.scale(ratio, ratio);
+      const width = rect.width;
+      const height = rect.height;
+      const left = 58, right = 12, top = 14, bottom = 34;
+      const plotWidth = width - left - right;
+      const plotHeight = height - top - bottom;
+      const points = historyData ? historyData.chart : [];
+      const styles = getComputedStyle(document.body);
+      const textColor = styles.getPropertyValue("--muted").trim();
+      const gridColor = styles.getPropertyValue("--border").trim();
+      const lineColor = styles.getPropertyValue("--profit").trim();
+      context.clearRect(0, 0, width, height);
+      context.font = "11px sans-serif";
+      context.fillStyle = textColor;
+      context.strokeStyle = gridColor;
+      context.lineWidth = 1;
+
+      if (!points.length) {
+        context.textAlign = "center";
+        context.fillText("No balance history available yet", width / 2, height / 2);
+        return;
+      }
+
+      const balances = points.map(point => Number(point.balance));
+      let minimum = Math.min.apply(null, balances);
+      let maximum = Math.max.apply(null, balances);
+      if (minimum === maximum) {
+        minimum -= Math.max(1, Math.abs(minimum) * 0.02);
+        maximum += Math.max(1, Math.abs(maximum) * 0.02);
+      }
+      const range = maximum - minimum;
+      const xAt = index => left + (points.length === 1 ? plotWidth / 2 : index * plotWidth / (points.length - 1));
+      const yAt = value => top + (maximum - value) * plotHeight / range;
+
+      for (let i = 0; i <= 4; i++) {
+        const y = top + i * plotHeight / 4;
+        const value = maximum - i * range / 4;
+        context.beginPath();
+        context.moveTo(left, y);
+        context.lineTo(width - right, y);
+        context.stroke();
+        context.textAlign = "right";
+        context.fillText(value.toFixed(2), left - 7, y + 4);
+      }
+
+      context.fillStyle = lineColor;
+      if (historyChartMode === "bar") {
+        const step = plotWidth / Math.max(points.length, 1);
+        const barWidth = Math.max(2, Math.min(20, step * 0.65));
+        const zeroY = yAt(minimum);
+        points.forEach((point, index) => {
+          const y = yAt(Number(point.balance));
+          context.fillRect(xAt(index) - barWidth / 2, y, barWidth, Math.max(1, zeroY - y));
+        });
+      } else {
+        context.strokeStyle = lineColor;
+        context.lineWidth = 2;
+        context.beginPath();
+        points.forEach((point, index) => {
+          const x = xAt(index), y = yAt(Number(point.balance));
+          if (index === 0) context.moveTo(x, y); else context.lineTo(x, y);
+        });
+        context.stroke();
+        context.fillStyle = lineColor;
+        points.forEach((point, index) => {
+          context.beginPath();
+          context.arc(xAt(index), yAt(Number(point.balance)), 2.5, 0, Math.PI * 2);
+          context.fill();
+        });
+      }
+
+      context.fillStyle = textColor;
+      context.textAlign = "left";
+      context.fillText(points[0].date, left, height - 8);
+      context.textAlign = "right";
+      context.fillText(points[points.length - 1].date, width - right, height - 8);
+    }
+
+    window.addEventListener("resize", drawPerformanceChart);
+
+    function initApp() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("bridgePinBox").value = pin;
+      fetchState();
+      if (!pollTimer) pollTimer = setInterval(fetchState, 2000);
+    }
+
+    async function fetchState() {
+      try {
+        const res = await fetch(`/api/state?pin=${encodeURIComponent(pin)}`, { cache: "no-store" });
+        if (res.status === 401) {
+          logout();
+          document.getElementById("loginErr").textContent = "Invalid PIN";
+          return;
+        }
+        if (!res.ok) throw new Error(`State request failed (${res.status})`);
+        const d = await res.json();
+        latestState = d;
+        const currency = d.currency || "";
+        const money = value => `${currency ? `${currency} ` : ""}${Number(value).toFixed(2)}`;
+        document.getElementById("connectionMessage").textContent = d.online
+          ? `MT5 sync age: ${d.sync_age_sec}s`
+          : "MT5 is not syncing. Check that the EA and bridge are running.";
+        const ageBadge = document.getElementById("syncAgeBadge");
+        ageBadge.textContent = d.online ? `Connected (${d.sync_age_sec}s ago)` : "Waiting for EA...";
+        ageBadge.style.color = d.online ? "var(--green)" : "var(--gold)";
+        document.getElementById("symbolSub").textContent = `${d.symbol} · MSNR + Liquidity`;
+        const badge = document.getElementById("connBadge");
+        badge.textContent = d.online ? "● LIVE" : "● OFFLINE";
+        badge.style.color = d.online ? "var(--green)" : "var(--red)";
+        badge.classList.toggle("is-live", Boolean(d.online));
+        document.getElementById("currencyBadge").textContent = currency || "---";
+        const acctTypeEl = document.getElementById("acctTypeTag");
+        acctTypeEl.textContent = d.account_type || "---";
+        acctTypeEl.style.color = d.account_type === "LIVE" ? "var(--red)" : (d.account_type === "DEMO" ? "var(--green)" : "var(--accent)");
+        document.getElementById("acctModeTag").textContent = d.account_mode || "---";
+        document.getElementById("acctIdText").textContent = `ID: #${d.account_id || "---"}${d.account_server && d.account_server !== "---" ? ` · ${d.account_server}` : ""}`;
+        document.getElementById("acctBrokerText").textContent = d.broker_name && d.broker_name !== "---" ? d.broker_name : "Broker: ---";
+
+        document.getElementById("statusPill").textContent = `● ${d.status} (${d.side_mode})`;
+        document.getElementById("bidVal").textContent = Number(d.bid).toFixed(2);
+        document.getElementById("askVal").textContent = Number(d.ask).toFixed(2);
+        document.getElementById("spreadVal").textContent = `${d.spread} pts`;
+
+        const biasEl = document.getElementById("biasVal");
+        const bias = String(d.bias || "NEUTRAL").toUpperCase();
+        biasEl.textContent = bias;
+        biasEl.classList.toggle("bias-bullish", bias === "BULLISH");
+        biasEl.classList.toggle("bias-bearish", bias === "BEARISH");
+        document.getElementById("setupVal").textContent = d.setup;
+        document.getElementById("balVal").textContent = money(d.balance);
+        document.getElementById("eqVal").textContent = money(d.equity);
+        document.getElementById("marginVal").textContent = money(d.margin);
+        document.getElementById("freeMarginVal").textContent = money(d.free_margin);
+        document.getElementById("marginLevelVal").textContent = `${Number(d.margin_level).toFixed(1)}%`;
+
+        const dayEl = document.getElementById("dayVal");
+        dayEl.textContent = `${money(d.day_pnl)} (${Number(d.dd_pct).toFixed(1)}%)`;
+        dayEl.style.color = pnlColor(d.day_pnl);
+
+        const trEl = document.getElementById("tradesVal");
+        trEl.textContent = `${d.open_trades} / ${money(d.float_pnl)}`;
+        trEl.style.color = pnlColor(d.float_pnl);
+        renderPositions(d.positions || [], currency);
+        renderLogs(d.logs || []);
+
+        document.getElementById("btnBuyOnly").classList.toggle("active", d.side_mode === "BUY_ONLY");
+        document.getElementById("btnSellOnly").classList.toggle("active", d.side_mode === "SELL_ONLY");
+        document.getElementById("btnBoth").classList.toggle("active", d.side_mode === "BOTH");
+        document.getElementById("btnStrict").classList.toggle("active", d.strict_bias);
+        document.getElementById("strictSub").textContent = d.strict_bias ? "ON (With Bias)" : "OFF (All POIs)";
+        const scalpButton = document.getElementById("scalpToggleBtn");
+        const scalpPending = pendingActions.some(action => action.command === "SCALP_ON" || action.command === "SCALP_OFF");
+        scalpButton.disabled = !d.online || !d.scalp_available || scalpPending;
+        scalpButton.classList.toggle("active", d.scalp_enabled);
+        scalpButton.textContent = !d.online
+          ? "WAITING FOR EA"
+          : (!d.scalp_available ? "HEDGING REQUIRED" : `SCALP ${d.scalp_enabled ? "ON" : "OFF"}`);
+        document.getElementById("scalpDetails").textContent = d.online && d.scalp_available
+          ? `OCO Straddle + Scale-In · ${d.scalp_open_orders}/${d.scalp_max_orders} open · ${Number(d.scalp_lot_size).toFixed(2)} lot · TP ${money(d.scalp_target_money)} · SL ${money(d.scalp_stop_loss_money)} · max basket loss ${money(d.scalp_max_basket_loss)} · ${d.scalp_cooldown_sec}s cooldown`
+          : (d.online ? "Requires a hedging account; disabled on netting accounts." : "Waiting for EA settings...");
+
+        const hftBtn = document.getElementById("hftToggleBtn");
+        hftBtn.disabled = !d.online;
+        hftBtn.classList.toggle("active", Boolean(d.hft_enabled));
+        hftBtn.textContent = !d.online ? "WAITING FOR EA" : `HFT ${d.hft_enabled ? "ON" : "OFF"}`;
+        document.getElementById("hftDetails").textContent = d.online
+          ? `${d.hft_open_orders || 0}/${d.hft_max_orders || 4} open · ${Number(d.hft_lot_size || 0.05).toFixed(2)} lot · Target +${money(d.hft_target_money || 2)} · Blue-only hold ${d.hft_max_hold_sec || 0}s · ${d.hft_exec_ms || 1000}ms speed`
+          : "Waiting for EA settings...";
+
+        isPaused = d.is_paused;
+        document.getElementById("pauseBtn").textContent = isPaused ? "RESUME EA" : "PAUSE EA";
+        document.getElementById("startBtn").disabled = d.is_running;
+        document.getElementById("stopBtn").disabled = !d.is_running;
+        document.getElementById("linesBtn").textContent = d.show_lines ? "LINES: ON" : "LINES: OFF";
+        confirmPendingActions(d);
+      } catch (e) {
+        const message = `Unable to sync: ${e.message}`;
+        document.getElementById("connectionMessage").textContent = message;
+        const badge = document.getElementById("connBadge");
+        badge.textContent = "● OFFLINE";
+        badge.style.color = "var(--red)";
+        badge.classList.remove("is-live");
+      }
+    }
+
+    function renderPositions(positions, currency) {
+      window.AlchemistPositions.render(
+        document.getElementById("positionList"),
+        document.getElementById("positionCount"),
+        positions,
+        (pos) => {
+          if (confirm(`Close ${pos.symbol} ${pos.side} ${Number(pos.volume).toFixed(2)} (#${pos.ticket})?`)) {
+            sendCmd(`CLOSE_TICKET:${pos.ticket}`);
+          }
+        }
+      );
+    }
+
+    function renderLogs(logs) {
+      const list = document.getElementById("logList");
+      const entries = Array.isArray(logs) ? logs.slice(-50) : [];
+      const snapshot = JSON.stringify(entries);
+      if (list.dataset.snapshot === snapshot) return;
+
+      const scrollTop = list.scrollTop;
+      list.dataset.snapshot = snapshot;
+      document.getElementById("logCount").textContent = `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`;
+      list.replaceChildren();
+
+      if (!entries.length) {
+        const empty = document.createElement("div");
+        empty.className = "brand-sub";
+        empty.style.padding = "10px";
+        empty.textContent = "No EA log messages yet. Keep the EA and bridge connected to receive diagnostics.";
+        list.appendChild(empty);
+        return;
+      }
+
+      entries.slice().reverse().forEach(item => {
+        const row = document.createElement("div");
+        const message = String(item.message || "");
+        const lowerMessage = message.toLowerCase();
+        row.className = "log-entry";
+        if (/\b(failed|error|rejected|unable)\b/.test(lowerMessage)) row.classList.add("error");
+        else if (/\b(blocked|skipped|halt|insufficient|requires)\b/.test(lowerMessage)) row.classList.add("warning");
+        else if (/\b(opened|placed|success|enabled|applied|initialized)\b/.test(lowerMessage)) row.classList.add("success");
+
+        const time = document.createElement("time");
+        time.className = "log-time";
+        const timestamp = Number(item.timestamp);
+        if (Number.isFinite(timestamp) && timestamp > 0) {
+          const date = new Date(timestamp * 1000);
+          time.dateTime = date.toISOString();
+          time.textContent = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } else {
+          time.textContent = "--:--:--";
+        }
+
+        const detail = document.createElement("div");
+        detail.className = "log-message";
+        detail.textContent = message;
+        row.append(time, detail);
+        list.appendChild(row);
+      });
+      list.scrollTop = scrollTop;
+    }
+
+    async function sendCmd(command) {
+      try {
+        const res = await fetch("/api/command", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin, command })
+        });
+        if (res.status === 401) {
+          logout();
+          document.getElementById("loginErr").textContent = "Invalid PIN";
+          return;
+        }
+        if (!res.ok) {
+          const error = await res.json();
+          throw new Error(error.detail || `Command request failed (${res.status})`);
+        }
+        const expected = expectedCommandState(command);
+        if (expected) {
+          pendingActions.push({ command, expected, expiresAt: Date.now() + 15000 });
+          document.getElementById("connectionMessage").textContent = `${command} queued; waiting for EA confirmation.`;
+        } else {
+          document.getElementById("connectionMessage").textContent = `${command} queued for MT5.`;
+        }
+        setTimeout(fetchState, 500);
+      } catch (e) {
+        document.getElementById("connectionMessage").textContent = `Unable to send command: ${e.message}`;
+      }
+    }
+
+    function expectedCommandState(command) {
+      const current = latestState || {};
+      const targets = {
+        SIDE_BUY: { side_mode: "BUY_ONLY" },
+        SIDE_SELL: { side_mode: "SELL_ONLY" },
+        SIDE_BOTH: { side_mode: "BOTH" },
+        STRICT_ON: { strict_bias: true },
+        STRICT_OFF: { strict_bias: false },
+        SCALP_ON: { scalp_enabled: true },
+        SCALP_OFF: { scalp_enabled: false },
+        START: { is_running: true, is_paused: false },
+        STOP: { is_running: false },
+        PAUSE: { is_paused: true },
+        RESUME: { is_paused: false },
+        TOGGLE_LINES: { show_lines: !current.show_lines },
+        CLOSE_ALL: { is_paused: true, ea_pending_orders: 0 }
+      };
+      return targets[command] || null;
+    }
+
+    function confirmPendingActions(state) {
+      const remaining = [];
+      pendingActions.forEach(action => {
+        const applied = state.online && (action.command === "CLOSE_ALL"
+          ? state.is_paused && (state.positions || []).length === 0 && Number(state.ea_pending_orders) === 0
+          : Object.keys(action.expected).every(key => state[key] === action.expected[key]));
+        if (applied) {
+          document.getElementById("connectionMessage").textContent = action.command === "CLOSE_ALL"
+            ? "All account positions closed; EA entries are paused."
+            : `${action.command} applied by EA.`;
+        } else if (Date.now() >= action.expiresAt) {
+          document.getElementById("connectionMessage").textContent = action.command === "CLOSE_ALL"
+            ? "Close-all not confirmed. Positions or Alchemist pending orders remain, or the EA has not synced; check MT5 trade permissions and the Experts log."
+            : `${action.command} not confirmed. Check EA sync and WebRequest settings.`;
+        } else {
+          remaining.push(action);
+        }
+      });
+      pendingActions = remaining;
+      const scalpButton = document.getElementById("scalpToggleBtn");
+      scalpButton.disabled = !state.online || !state.scalp_available ||
+        pendingActions.some(action => action.command === "SCALP_ON" || action.command === "SCALP_OFF");
+    }
+
+    function toggleStrict() {
+      sendCmd(latestState && latestState.strict_bias ? "STRICT_OFF" : "STRICT_ON");
+    }
+
+    function toggleScalp() {
+      if (!latestState || !latestState.online || !latestState.scalp_available) {
+        document.getElementById("connectionMessage").textContent = "Speed Scalp is unavailable until a compatible EA syncs.";
+        return;
+      }
+      if (!latestState.scalp_enabled &&
+          !confirm("Enable live Speed Scalp entries? This can open multiple real positions using the EA's configured risk limits.")) {
+        return;
+      }
+      sendCmd(latestState.scalp_enabled ? "SCALP_OFF" : "SCALP_ON");
+    }
+
+    function toggleHft() {
+      if (!latestState || !latestState.online) {
+        document.getElementById("connectionMessage").textContent = "HFT Wave is unavailable until the EA syncs.";
+        return;
+      }
+      if (!latestState.hft_enabled &&
+          !confirm("Enable HFT Wave Oscillator? It opens randomized Buy/Sell wave orders and holds until blue profit or emergency basket cap.")) {
+        return;
+      }
+      sendCmd(latestState.hft_enabled ? "HFT_OFF" : "HFT_ON");
+    }
+
+    function applyHftSettings() {
+      const lot = parseFloat(document.getElementById("hftLotInput").value) || 0.05;
+      const hold = parseInt(document.getElementById("hftHoldInput").value, 10) || 0;
+      const execMs = Math.max(100, parseInt(document.getElementById("hftExecInput").value, 10) || 1000);
+      const tgt = parseFloat(document.getElementById("hftTargetInput").value) || 2.0;
+      sendCmd(`SET_HFT:${lot.toFixed(2)}:${hold}:${execMs}:${tgt.toFixed(2)}`);
+    }
+
+    function togglePause() { sendCmd(isPaused ? "RESUME" : "PAUSE"); }
+    function confirmCloseAll() {
+      if (confirm("Close every open account position, including manual trades and positions on other symbols? This pauses the EA and Speed Scalp to prevent immediate re-entry. Alchemist pending orders are canceled; manually placed pending orders are not.")) sendCmd("CLOSE_ALL");
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById("connectionMessage").textContent = `${label} copied to clipboard.`;
+      } catch (e) {
+        document.getElementById("connectionMessage").textContent = `Copy failed: ${text}`;
+      }
+    }
+
+    function loadReportContact() {
+      const email = localStorage.getItem("alchemist_report_email") || "alchemist.trading@gmail.com";
+      const phone = localStorage.getItem("alchemist_report_phone") || "+1 (000) 000-0000";
+      const eInput = document.getElementById("reportEmailInput");
+      const pInput = document.getElementById("reportPhoneInput");
+      if (eInput && localStorage.getItem("alchemist_report_email")) eInput.value = email;
+      if (pInput && localStorage.getItem("alchemist_report_phone")) pInput.value = phone;
+      document.getElementById("printEmailText").textContent = `✉ ${email}`;
+      document.getElementById("printPhoneText").textContent = `☎ ${phone}`;
+    }
+
+    function saveReportContact() {
+      const email = document.getElementById("reportEmailInput").value.trim() || "alchemist.trading@gmail.com";
+      const phone = document.getElementById("reportPhoneInput").value.trim() || "+1 (000) 000-0000";
+      localStorage.setItem("alchemist_report_email", email);
+      localStorage.setItem("alchemist_report_phone", phone);
+      document.getElementById("printEmailText").textContent = `✉ ${email}`;
+      document.getElementById("printPhoneText").textContent = `☎ ${phone}`;
+    }
+
+    function printHistoryReport() {
+      loadReportContact();
+      const acct = latestState
+        ? `#${latestState.account_id || "---"} · ${latestState.account_type || "---"} (${latestState.account_mode || "---"}) · ${latestState.broker_name || "---"}`
+        : "Not connected";
+      const rangeSel = document.getElementById("historyDays");
+      const rangeLabel = rangeSel ? rangeSel.options[rangeSel.selectedIndex].text : "";
+      document.getElementById("printMeta").innerHTML =
+        `<div><b>Account:</b> ${acct}</div>` +
+        `<div><b>Period:</b> ${rangeLabel} · <b>Generated:</b> ${new Date().toLocaleString()}</div>`;
+      window.print();
+    }
+
+    loadReportContact();
+  </script>
+</body>
+</html>
